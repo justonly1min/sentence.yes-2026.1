@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sentence YES!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300&family=DM+Mono:wght@300&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0a0a0a;
+            --text: #e8e0d0;
+            --muted: #5a554d;
+            --accent: #b8975a;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Cormorant Garamond', serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            overflow: hidden;
+        }
+
+        /* Grain overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        #date-display {
+            position: fixed;
+            top: 2rem;
+            left: 2rem;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 300;
+            color: var(--muted);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        #quote-wrap {
+            max-width: 680px;
+            text-align: center;
+            opacity: 0;
+            animation: fadeUp 1.2s ease forwards;
+            animation-delay: 0.3s;
+        }
+
+        #quote-text {
+            font-size: clamp(1.6rem, 4vw, 2.8rem);
+            font-weight: 300;
+            font-style: italic;
+            line-height: 1.5;
+            letter-spacing: 0.01em;
+            color: var(--text);
+        }
+
+        #quote-text::before {
+            content: '"';
+            display: block;
+            font-size: 3rem;
+            color: var(--accent);
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        #quote-author {
+            font-family: 'DM Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 300;
+            color: var(--accent);
+            letter-spacing: 0.12em;
+            margin-top: 1.5rem;
+ text-transform: uppercase;
+        }
+
+        #progress-wrap {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-family: 'DM Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 300;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+        }
+
+        #progress-bar {
+            width: 120px;
+            height: 1px;
+            background: var(--muted);
+            position: relative;
+            opacity: 0.4;
+        }
+
+        #progress-fill {
+            height: 100%;
+            background: var(--accent);
+            transition: width 1s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            #date-display {
+                top: 1.2rem;
+                left: 1.2rem;
+            }
+            #progress-wrap {
+                bottom: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="date-display"></div>
+    <div id="quote-wrap">
+        <p id="quote-text"></p>
+        <p id="quote-author"></p>
+    </div>
+    <div id="progress-wrap">
+        <span id="day-label"></span>
+        <div id="progress-bar"><div id="progress-fill"></div></div>
+        <span id="year-pct"></span>
+    </div>
+
+    <script>
+        const quotes = [
+            // ... 366 entries
+        ];
+
+        function getDayOfYear(d) {
+            const s = new Date(d.getFullYear(), 0, 0);
+            return Math.floor((d - s) / 86400000);
+        }
+
+        function isLeap(y) {
+            return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+        }
+
+        function getIndex(d) {
+            const doy = getDayOfYear(d);
+            if (!isLeap(d.getFullYear()) && doy >= 60) return doy;
+            return doy - 1;
+        }
+
+        function show() {
+            const now = new Date();
+            const idx = getIndex(now);
+            const q = quotes[idx] || quotes[0];
+
+            document.getElementById('quote-text').innerHTML = '<span class="open">"</span>' + q[0];
+            document.getElementById('quote-author').textContent = '— ' + q[1];
+
+            const opts = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('date-display').textContent = now.toLocaleDateString('en-US', opts);
+
+            const doy = getDayOfYear(now);
+            const total = isLeap(now.getFullYear()) ? 366 : 365;
+            const pct = Math.round((doy / total) * 100);
+            document.getElementById('day-label').textContent = 'Day ' + doy;
+            document.getElementById('progress-fill').style.width = pct + '%';
+            document.getElementById('year-pct').textContent = pct + '%';
+        }
+
+        show();
+        setInterval(() => {
+            const prev = new Date().toDateString();
+            if (new Date().toDateString() !== prev) show();
+        }, 60000);
+    </script>
+</body>
+</html>
